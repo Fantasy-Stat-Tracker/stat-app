@@ -1,9 +1,10 @@
 class RecordbookController < ApplicationController
   before_action :require_user
   before_action :set_current_league
+  before_action :set_recordbook_data
 
   def game_index
-    @games = Game.all
+    @games = @record_games
     @game_highscore = @games.order(:total_score).last(5).reverse
     @game_lowscore = @games.order(:total_score).first(5)
     @single_game_high = order_highscores(@games).last(5).reverse
@@ -11,7 +12,7 @@ class RecordbookController < ApplicationController
   end
 
   def game_espn
-    @games = Game.where(era: "espn")
+    @games = @record_games.where(era: "espn")
     @game_highscore = @games.order(:total_score).last(5).reverse
     @game_lowscore = @games.order(:total_score).first(5)
     @single_game_high = order_highscores(@games).last(5).reverse
@@ -19,7 +20,7 @@ class RecordbookController < ApplicationController
   end
 
   def game_fleaflicker
-    @games = Game.where(era: "fleaflicker")
+    @games = @record_games.where(era: "fleaflicker")
     @game_highscore = @games.order(:total_score).last(5).reverse
     @game_lowscore = @games.order(:total_score).first(5)
     @single_game_high = order_highscores(@games).last(5).reverse
@@ -27,7 +28,7 @@ class RecordbookController < ApplicationController
   end
 
   def season_index
-    @seasons = MemberSeason.all
+    @seasons = @record_seasons
     @most_points = @seasons.order(:points).last(5).reverse
     @least_points = @seasons.order(:points).first(5)
     @most_ppg = @seasons.order(:points_per_game).last(5).reverse
@@ -42,7 +43,7 @@ class RecordbookController < ApplicationController
   end
 
   def season_espn
-    @seasons = MemberSeason.where("year > ?", 2015)
+    @seasons = @record_seasons.where("member_seasons.year > ?", 2015)
     @most_points = @seasons.order(:points).last(5).reverse
     @least_points = @seasons.order(:points).first(5)
     @most_ppg = @seasons.order(:points_per_game).last(5).reverse
@@ -57,7 +58,7 @@ class RecordbookController < ApplicationController
   end
 
   def season_fleaflicker
-    @seasons = MemberSeason.where("year < ?", 2016)
+    @seasons = @record_seasons.where("member_seasons.year < ?", 2016)
     @most_points = @seasons.order(:points).last(5).reverse
     @least_points = @seasons.order(:points).first(5)
     @most_ppg = @seasons.order(:points_per_game).last(5).reverse
@@ -97,6 +98,12 @@ class RecordbookController < ApplicationController
 
   private
 
+  def set_recordbook_data
+    league = League.find(@league_id)
+    @record_games = Game.joins(:week).where(weeks: { season_id: league.seasons.select(:id) })
+    @record_seasons = league.member_seasons.with_games
+  end
+
   def order_highscores(games)
     scores_arr = []
     games.each do |game|
@@ -108,12 +115,14 @@ class RecordbookController < ApplicationController
 
   def order_all_time(value_string, where_param = nil, sign = nil)
     hash = {}
-    Member.all.each do |member|
+    League.find(@league_id).members.each do |member|
       if where_param
-        seasons = MemberSeason.where(member_id: member.id).where("year #{sign} ?", where_param)
+        seasons = @record_seasons.where(member_id: member.id).where("member_seasons.year #{sign} ?", where_param)
       else
-        seasons = MemberSeason.where(member_id: member.id)
+        seasons = @record_seasons.where(member_id: member.id)
       end
+      next unless seasons.exists?
+
       arr = []
       seasons.each do |season|
         arr << season.send(value_string)

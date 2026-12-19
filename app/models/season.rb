@@ -11,12 +11,15 @@ class Season < ApplicationRecord
   end
 
   def winning_member
-    self.member_seasons.find_by(is_winner:true).member
+    self.member_seasons.find_by(is_winner:true)&.member
   end
 
   def clean_playoffs
+    final = championship_game
+    return unless final
+
     all_playoff_games = self.games.where(game_type: "Playoffs")
-    playoff_games_that_matter = traverse_playoff_tree(championship_game)
+    playoff_games_that_matter = traverse_playoff_tree(final)
     games_to_delete = all_playoff_games - playoff_games_that_matter
     games_to_delete.each(&:destroy)
   end

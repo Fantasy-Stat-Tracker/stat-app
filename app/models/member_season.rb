@@ -3,11 +3,13 @@ class MemberSeason < ApplicationRecord
   belongs_to :season
   has_many :games, through: :season
 
+  scope :with_games, -> {
+    joins(:games).where('games.home_id = member_seasons.member_id OR games.away_id = member_seasons.member_id').distinct
+  }
+
   before_save :update_stats
 
   def update_stats
-    return if games.size.zero?
-
     update_points
     calculate_wins
     calculate_close_games
@@ -33,7 +35,7 @@ class MemberSeason < ApplicationRecord
       end
     end
     self.points = total_scores_arr.sum
-    self.points_per_game = total_scores_arr.sum / total_scores_arr.size
+    self.points_per_game = total_scores_arr.empty? ? 0 : total_scores_arr.sum.to_f / total_scores_arr.size
   end
 
   def calculate_regular_season_points(games, member)
@@ -78,7 +80,7 @@ class MemberSeason < ApplicationRecord
     end
     self.wins = games.count("Win")
     self.losses = games.count("Loss")
-    self.win_percentage = wins.to_f / (wins.to_f + losses.to_f)
+    self.win_percentage = games.empty? ? 0 : (wins + games.count("Tie") / 2.0) / games.size
   end
 
   def regular_season_games(member, member_games)

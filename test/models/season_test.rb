@@ -31,6 +31,19 @@ class SeasonTest < ActiveSupport::TestCase
     assert_not Game.exists?(consolation.id)
   end
 
+  test 'clean_playoffs leaves games alone when the championship winner is not available' do
+    league = League.create!(name: 'League', start_year: 2026)
+    season = league.seasons.create!(year: 2026)
+    home = league.members.create!(first_name: 'Home', last_name: 'Member', email: 'home@example.com')
+    away = league.members.create!(first_name: 'Away', last_name: 'Member', email: 'away@example.com')
+    week = season.weeks.create!(number: 15)
+    game = create_playoff_game(week, home, away, 100, 90)
+
+    season.clean_playoffs
+
+    assert_equal [game.id], season.games.pluck(:id)
+  end
+
   private
 
   def create_playoff_game(week, home, away, home_score, away_score)
