@@ -33,6 +33,7 @@ gem 'simple_form'
 gem 'awesome_print'
 gem 'hirb'
 gem 'httparty'
+gem 'clockwork', '~> 3.0'
 gem 'sendgrid-ruby'
 gem 'turbo-rails'
 # Reduces boot times through caching; required in config/boot.rb
@@ -56,6 +57,7 @@ group :development do
 end
 
 group :test do
+  gem 'minitest-mock'
   # Adds support for Capybara system testing and selenium driver
   gem 'capybara', '>= 2.15'
   gem 'selenium-webdriver'

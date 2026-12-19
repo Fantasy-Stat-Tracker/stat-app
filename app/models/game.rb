@@ -20,8 +20,10 @@ class Game < ApplicationRecord
   def win_or_loss(member)
     if member.id == winner_id
       "Win"
-    else
+    elsif member.id == loser_id
       "Loss"
+    else
+      "Tie"
     end
   end
 
@@ -82,13 +84,19 @@ class Game < ApplicationRecord
   def set_winner
     if home_score > away_score
       self.winner_id = home_id
-    else
+    elsif away_score > home_score
       self.winner_id = away_id
+    else
+      self.winner_id = nil
     end
   end
 
   def set_loser
-    home_score < away_score ? self.loser_id = home_id : self.loser_id = away_id
+    self.loser_id = if home_score < away_score
+      home_id
+    elsif away_score < home_score
+      away_id
+    end
   end
 
   def set_year
